@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3
+
+- Stream large Git listings and allocate arrays only for collisions.
+- Add a reproducible benchmark. Copy records.mjs with the CLI.
+
 ## 0.2
 
 - Compare a target against `--base REV` and report groups with new collisions.

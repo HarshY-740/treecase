@@ -11,9 +11,10 @@ tabs and line breaks in a path. Git types distinguish files from trees.
 
 **How does this scale?** A map groups original entries by normalized full
 path. Expected processing time and storage grow linearly with the total
-listing size. The buffered implementation keeps parsing simple but decoded
-strings and groups can occupy several times the input size. A streaming
-parser could reduce temporary memory. Grouping would still need an index.
+listing size. The decoder carries incomplete UTF-8 sequences across reads, and the parser
+retains unfinished records until the next NUL. Unique paths get one entry.
+Only collisions need arrays. Both Git and the parser must finish successfully
+before the CLI prints JSON.
 
 **How do you reproduce this on Windows?** Tests write blobs and trees
 directly to a temporary Git object database with hash-object and mktree.
