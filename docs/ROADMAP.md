@@ -7,3 +7,7 @@
 ## [0.2 • Adoption in existing repositories](https://github.com/HarshY-740/treecase/milestone/2)
 - Compare against a base revision and report only newly introduced conflicts.
 - Test rename and deletion behavior before enabling a baseline in CI.
+
+## [0.3 • Streaming audits](https://github.com/HarshY-740/treecase/milestone/3)
+- Benchmark large trees and remove the fixed Git listing limit.
+- Reject incomplete output and preserve UTF-8 across read boundaries.

@@ -109,3 +109,11 @@ test('bad comparisons fail without emitting a report', t => {
     run(args, 2);
   }
 });
+
+test('a missing subtree fails after Git emits a partial listing', t => {
+  const { git, file, run } = fixture(t);
+  const missing = '0'.repeat(git(['hash-object', '--stdin']).length - 1) + '1';
+  const root = git(['mktree', '-z', '--missing'],
+    file('A') + file('a') + '040000 tree ' + missing + '\tz\0');
+  run(root, 2);
+});

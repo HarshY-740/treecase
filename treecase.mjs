@@ -1,39 +1,42 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { parseArgs } from 'node:util';
+import { readRecords } from './records.mjs';
 
-function git(...args) {
-  return execFileSync('git', args, {
-    maxBuffer: 64 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'pipe']
-  });
-}
-
-function audit(revision) {
-  const tree = git('rev-parse', '--verify', '--end-of-options', revision + '^{tree}')
-    .toString().trim();
+async function audit(revision) {
+  const tree = execFileSync('git', ['rev-parse', '--verify', '--end-of-options',
+    revision + '^{tree}'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   // Include trees so even directories with disjoint children are compared.
-  const raw = git('ls-tree', '--full-tree', '-rtz', tree);
-  const records = new TextDecoder('utf-8', { fatal: true }).decode(raw);
+  const child = spawn('git', ['ls-tree', '--full-tree', '-rtz', tree],
+    { stdio: ['ignore', 'pipe', 'inherit'] });
   const groups = new Map();
-  for (const record of records.split('\0')) {
-    if (!record) continue;
-    const tab = record.indexOf('\t');
-    const type = record.slice(0, tab).split(' ')[1];
-    const path = record.slice(tab + 1);
-    const key = path.normalize('NFC').toLowerCase().normalize('NFC');
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push({ path, type });
-  }
-  return [...groups.values()].filter(group => group.length > 1);
+  await Promise.all([
+    once(child, 'close').then(([code, signal]) => {
+      if (code !== 0) throw new Error('git ls-tree failed: ' + (signal ?? code));
+    }),
+    readRecords(child.stdout, record => {
+      const tab = record.indexOf('\t');
+      const type = record.slice(0, tab).split(' ')[1];
+      const path = record.slice(tab + 1);
+      const key = path.normalize('NFC').toLowerCase().normalize('NFC');
+      // Most paths are unique. Allocate a group only on the second spelling.
+      const first = groups.get(key);
+      const entry = { path, type };
+      if (!first) groups.set(key, entry);
+      else if (Array.isArray(first)) first.push(entry);
+      else groups.set(key, [first, entry]);
+    })
+  ]);
+  return [...groups.values()].filter(Array.isArray);
 }
 
-function compare(base, target) {
+async function compare(base, target) {
   const known = new Map();
-  for (const group of audit(base)) {
+  for (const group of await audit(base)) {
     for (const { path, type } of group) known.set(path, type);
   }
   // Removing members cannot introduce a pair. Keep the entire group for context.
-  return audit(target).filter(group =>
+  return (await audit(target)).filter(group =>
     group.some(({ path, type }) => known.get(path) !== type));
 }
 
@@ -47,7 +50,7 @@ try {
   if (positionals.length > 1 || values.base?.length > 1 || base === '' || !target) {
     throw new Error('Usage: node treecase.mjs [--base revision] [revision]');
   }
-  const conflicts = base === undefined ? audit(target) : compare(base, target);
+  const conflicts = base === undefined ? await audit(target) : await compare(base, target);
   console.log(JSON.stringify({ conflicts }, null, 2));
   process.exitCode = conflicts.length ? 1 : 0;
 } catch (error) {

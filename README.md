@@ -50,7 +50,11 @@ comparison as their PR gate.
 
 The comparison uses NFC normalization and JavaScript lowercasing. Filesystem
 rules differ. Reserved device names, path length and full Unicode case folding
-are outside this check. Invalid UTF-8 and Git output over 64 MiB fail the scan.
+are outside this check. Invalid UTF-8 or an incomplete listing fails the scan.
+
+Treecase streams Git output without a fixed listing size limit. Memory still
+grows with indexed paths and reported conflicts. See [benchmarks](docs/BENCHMARKS.md).
+Keep records.mjs beside treecase.mjs when copying the CLI.
 
 Run `node --test` from this project. See [design notes](docs/EXPLAINER.md)
 and the [roadmap](docs/ROADMAP.md). MIT licensed.
