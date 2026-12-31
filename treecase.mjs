@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { parseArgs } from 'node:util';
 
 function git(...args) {
   return execFileSync('git', args, {
@@ -26,9 +27,27 @@ function audit(revision) {
   return [...groups.values()].filter(group => group.length > 1);
 }
 
+function compare(base, target) {
+  const known = new Map();
+  for (const group of audit(base)) {
+    for (const { path, type } of group) known.set(path, type);
+  }
+  // Removing members cannot introduce a pair. Keep the entire group for context.
+  return audit(target).filter(group =>
+    group.some(({ path, type }) => known.get(path) !== type));
+}
+
 try {
-  if (process.argv.length > 3) throw new Error('Usage: node treecase.mjs [revision]');
-  const conflicts = audit(process.argv[2] ?? 'HEAD');
+  const { values, positionals } = parseArgs({
+    options: { base: { type: 'string', multiple: true } },
+    allowPositionals: true
+  });
+  const [target = 'HEAD'] = positionals;
+  const [base] = values.base ?? [];
+  if (positionals.length > 1 || values.base?.length > 1 || base === '' || !target) {
+    throw new Error('Usage: node treecase.mjs [--base revision] [revision]');
+  }
+  const conflicts = base === undefined ? audit(target) : compare(base, target);
   console.log(JSON.stringify({ conflicts }, null, 2));
   process.exitCode = conflicts.length ? 1 : 0;
 } catch (error) {

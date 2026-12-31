@@ -4,6 +4,6 @@
 - Detect file aliases, directory aliases and file versus directory conflicts.
 - Verify against Git objects on Windows and Linux, including invalid revisions.
 
-## 0.2 • Adoption in existing repositories
+## [0.2 • Adoption in existing repositories](https://github.com/HarshY-740/treecase/milestone/2)
 - Compare against a base revision and report only newly introduced conflicts.
 - Test rename and deletion behavior before enabling a baseline in CI.

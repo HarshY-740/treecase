@@ -24,6 +24,28 @@ Exit 0 means no matches, 1 means conflicts, and 2 means the scan failed.
 On failure check stderr and the revision before retrying. Rename one side on
 a case-sensitive checkout, update its references and rerun against the new commit.
 
+## Adopt Treecase in a repository with existing conflicts
+
+    node treecase.mjs --base origin/main HEAD
+    node treecase.mjs --base HEAD~1
+
+The second command checks the latest commit against its first parent.
+Both revisions must be available locally. Treecase compares the two snapshots
+directly. To compare a feature branch against its fork point, pass the output
+of `git merge-base origin/main HEAD` as the base.
+
+If the base contains `Lib` and `lib`, keeping both or removing one passes.
+Adding `LIB` reports all three. Renaming `Lib` to `LIB` while keeping `lib`
+also fails. Changing a conflicting file into a directory counts as a new
+conflict. Editing file contents alone passes. The JSON and exit codes stay
+the same, with exit 0 meaning no new conflicts.
+
+For GitHub Actions, check out the PR merge commit with `fetch-depth: 2`
+to include its parents. Compare HEAD against the event's base SHA as in
+[our workflow](.github/workflows/test.yml). We also run a full audit because
+Treecase starts clean. Repositories with known conflicts can use just the
+comparison as their PR gate.
+
 ## Limits and development
 
 The comparison uses NFC normalization and JavaScript lowercasing. Filesystem
