@@ -12,8 +12,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: node --test
       - run: node treecase.mjs HEAD
+      - name: Compare PR merge tree with its base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: node treecase.mjs --base "$BASE_SHA" HEAD

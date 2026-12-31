@@ -17,12 +17,12 @@ function fixture(t) {
   const tree = (...entries) => git(['mktree', '-z'], entries.join(''));
   const dir = (name, child) => '040000 tree ' + tree(file(child)) + '\t' + name + '\0';
   function run(rev, expected) {
-    const result = spawnSync(process.execPath, [cli, rev], { cwd, encoding: 'utf8' });
+    const result = spawnSync(process.execPath, [cli].concat(rev), { cwd, encoding: 'utf8' });
     assert.equal(result.status, expected, result.stderr);
     if (expected === 2) return assert.equal(result.stdout, '');
     return JSON.parse(result.stdout).conflicts;
   }
-  return { file, tree, dir, run };
+  return { file, tree, dir, run, git };
 }
 
 test('same filename under unrelated directories is safe', t => {
@@ -56,4 +56,56 @@ test('unknown revisions and flags fail without a clean report', t => {
   const { run } = fixture(t);
   run('missing', 2);
   run('--help', 2);
+});
+
+test('baseline ignores old groups and reports a rename into a collision', t => {
+  const { file, tree, run } = fixture(t);
+  const common = [file('A'), file('a'), file('B')];
+  const base = tree(...common, file('other'));
+  const target = tree(...common, file('b'));
+  assert.deepEqual(run(['--base', base, target], 1), [[
+    { path: 'B', type: 'blob' }, { path: 'b', type: 'blob' }
+  ]]);
+  assert.deepEqual(run(['--base', target, base], 0), []);
+});
+
+test('expansion reports the full group, deletion and identical trees pass', t => {
+  const { file, tree, run } = fixture(t);
+  const pair = tree(file('Ab'), file('ab'));
+  const triple = tree(file('AB'), file('Ab'), file('ab'));
+  assert.deepEqual(run(['--base', pair, triple], 1), run(triple, 1));
+  assert.deepEqual(run(['--base', triple, pair], 0), []);
+  assert.deepEqual(run(['--base', pair, pair], 0), []);
+  assert.deepEqual(run(['--base', pair, tree()], 0), []);
+});
+
+test('replacing one alias or changing its kind creates a new pair', t => {
+  const { file, tree, dir, run } = fixture(t);
+  const base = tree(file('Ab'), file('ab'));
+  for (const entry of [file('AB'), dir('Ab', 'child')]) {
+    const target = tree(entry, file('ab'));
+    assert.deepEqual(run(['--base', base, target], 1), run(target, 1));
+  }
+});
+
+test('default HEAD detects a new child conflict under existing directory aliases', t => {
+  const { git, tree, dir, run } = fixture(t);
+  const base = tree(dir('Src', 'x'), dir('src', 'y'));
+  const target = tree(dir('Src', 'x'), dir('src', 'X'));
+  const commit = git(['-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
+    'commit-tree', target, '-m', 'fixture']);
+  git(['update-ref', 'HEAD', commit]);
+  assert.deepEqual(run(['--base', base], 1), [[
+    { path: 'Src/x', type: 'blob' }, { path: 'src/X', type: 'blob' }
+  ]]);
+});
+
+test('bad comparisons fail without emitting a report', t => {
+  const { tree, run } = fixture(t);
+  const valid = tree();
+  for (const args of [['--base'], ['--base', 'missing', valid],
+    ['--base', valid, 'missing'], ['--base', valid, '--base', valid, valid],
+    ['--base=', valid], ['--base', valid, valid, valid]]) {
+    run(args, 2);
+  }
 });

@@ -18,3 +18,11 @@ parser could reduce temporary memory. Grouping would still need an index.
 **How do you reproduce this on Windows?** Tests write blobs and trees
 directly to a temporary Git object database with hash-object and mktree.
 No conflicting paths are ever materialized on disk.
+
+**Why can a map detect new pairs?** Each exact path maps to one normalized
+key. If every target member already appeared in a baseline conflict with the
+same Git type, those members necessarily belonged to the same group. Every
+pair therefore existed before. One unmatched member forms a new pair with
+each other member. This lets us retain only conflicting base paths and avoid
+enumerating a quadratic number of pairs. Comparing object IDs would flag
+ordinary edits, including changes to unrelated children of a directory.
