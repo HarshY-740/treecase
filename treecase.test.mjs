@@ -117,3 +117,23 @@ test('a missing subtree fails after Git emits a partial listing', t => {
     file('A') + file('a') + '040000 tree ' + missing + '\tz\0');
   run(root, 2);
 });
+
+test('a compact first entry retains its type, spelling and group order', t => {
+  const { file, dir, tree, run } = fixture(t);
+  // Kelvin sign normalizes to K, long after lowercase k in Git byte order.
+  const base = tree(dir('k', 'leaf'), file('xA'), file('xa'));
+  const target = tree(dir('k', 'leaf'), file('xA'), file('xa'), file('\u212a'));
+  const group = [{ path: 'k', type: 'tree' }, { path: '\u212a', type: 'blob' }];
+  assert.deepEqual(run(target, 1), [
+    group, [{ path: 'xA', type: 'blob' }, { path: 'xa', type: 'blob' }]
+  ]);
+  assert.deepEqual(run(['--base', base, target], 1), [group]);
+});
+
+test('a canonical blob can collide with a later normalized directory', t => {
+  const { file, dir, tree, run } = fixture(t);
+  const target = tree(file('k'), dir('\u212a', 'leaf'));
+  assert.deepEqual(run(target, 1), [[
+    { path: 'k', type: 'blob' }, { path: '\u212a', type: 'tree' }
+  ]]);
+});

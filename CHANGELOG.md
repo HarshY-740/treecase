@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4
+
+- Reduce path index memory while keeping the CLI and JSON format unchanged.
+- Compare short, long and mixed-case paths in [benchmarks](docs/BENCHMARKS.md).
+
 ## 0.3
 
 - Stream large Git listings and allocate arrays only for collisions.
