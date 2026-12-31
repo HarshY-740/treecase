@@ -11,3 +11,7 @@
 ## [0.3 • Streaming audits](https://github.com/HarshY-740/treecase/milestone/3)
 - Benchmark large trees and remove the fixed Git listing limit.
 - Reject incomplete output and preserve UTF-8 across read boundaries.
+
+## [0.4 • Compact path index](https://github.com/HarshY-740/treecase/milestone/4)
+- Reduce memory for paths already in normalized form.
+- Check peak RSS on short, long and mixed-case trees and verify group order.

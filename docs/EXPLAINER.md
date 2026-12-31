@@ -12,7 +12,8 @@ tabs and line breaks in a path. Git types distinguish files from trees.
 **How does this scale?** A map groups original entries by normalized full
 path. Expected processing time and storage grow linearly with the total
 listing size. The decoder carries incomplete UTF-8 sequences across reads, and the parser
-retains unfinished records until the next NUL. Unique paths get one entry.
+retains unfinished records until the next NUL. When a path matches its normalized key, its Git type alone is enough to
+reconstruct the first entry. Other spellings need the exact path as well.
 Only collisions need arrays. Both Git and the parser must finish successfully
 before the CLI prints JSON.
 

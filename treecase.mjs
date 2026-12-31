@@ -19,15 +19,24 @@ async function audit(revision) {
       const type = record.slice(0, tab).split(' ')[1];
       const path = record.slice(tab + 1);
       const key = path.normalize('NFC').toLowerCase().normalize('NFC');
-      // Most paths are unique. Allocate a group only on the second spelling.
+      // A canonical spelling is already in the map key. Store just its type
+      // until a second spelling requires a full report.
       const first = groups.get(key);
-      const entry = { path, type };
-      if (!first) groups.set(key, entry);
-      else if (Array.isArray(first)) first.push(entry);
-      else groups.set(key, [first, entry]);
+      if (first === undefined) {
+        groups.set(key, path === key ? type : { path, type });
+      } else if (Array.isArray(first)) {
+        first.push({ path, type });
+      } else {
+        const original = typeof first === 'string' ? { path: key, type: first } : first;
+        groups.set(key, [original, { path, type }]);
+      }
     })
   ]);
-  return [...groups.values()].filter(Array.isArray);
+  const conflicts = [];
+  for (const value of groups.values()) {
+    if (Array.isArray(value)) conflicts.push(value);
+  }
+  return conflicts;
 }
 
 async function compare(base, target) {
