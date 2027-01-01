@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6
+
+- Select files or directories with repeatable --path options in revision,
+  baseline and staged audits. Report parent aliases and reject missing targets.
+
 ## 0.5
 
 - Audit the Git index with --staged, optionally against --base REV.

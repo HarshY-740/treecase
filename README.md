@@ -24,6 +24,23 @@ Exit 0 means no matches, 1 means conflicts, and 2 means the scan failed.
 On failure check stderr and the revision before retrying. Rename one side on
 a case-sensitive checkout, update its references and rerun against the new commit.
 
+## Check one package or file
+
+    node treecase.mjs --path packages/web --path docs HEAD
+    node treecase.mjs --staged --path packages/web --base HEAD
+
+Each `--path` selects a file or directory relative to the repository root.
+Use forward slashes and literal names. A trailing slash is optional.
+Repeated selections are combined. A selection must exist in the target
+under Treecase's normalization rules. A typo exits with code 2. A new
+package can be missing from the baseline.
+
+Selecting `packages/web` checks its descendants and reports aliases of
+`packages` and `packages/web` themselves. For example, `Packages/Web`
+could collide during checkout. Unrelated siblings such as `packages/web-old`
+are excluded. The scanner still reads the whole Git listing to find aliases,
+but only indexes the selected paths and their ancestors.
+
 ## Check staged changes before committing
 
     node /path/to/treecase.mjs --staged
