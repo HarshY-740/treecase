@@ -23,3 +23,7 @@
 ## [0.5 • Staged audits](https://github.com/HarshY-740/treecase/milestone/5)
 - Check the pending snapshot before committing, with an optional baseline.
 - Exercise both index and revision scans on Windows and Linux.
+
+## [0.7 • Windows name checks](https://github.com/HarshY-740/treecase/milestone/7)
+- Report incompatible components separately from collisions.
+- Preserve existing JSON by default and test staged, baseline and scoped scans.

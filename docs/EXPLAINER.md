@@ -44,3 +44,11 @@ the active index and refuses unmerged entries. Passing its tree ID through
 the revision scanner keeps the JSON, Unicode rules and baseline comparison
 identical. No HEAD is needed for an initial commit. The trade-off is that
 Git needs write access to its object database and may update its index cache.
+
+## Windows name checks
+
+Git lists directories as well as files, so checking each entry's final
+component avoids repeating a parent warning for every child. A device
+stem is tested independently of any extension. Baseline comparisons keep
+name findings separate from alias groups because an existing invalid
+name can become part of a new collision without changing its spelling.

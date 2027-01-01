@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7
+
+- Add optional --windows checks for device names, forbidden characters and trailing dots or spaces.
+
 ## 0.6
 
 - Select files or directories with repeatable --path options in revision,

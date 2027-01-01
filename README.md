@@ -24,6 +24,29 @@ Exit 0 means no matches, 1 means conflicts, and 2 means the scan failed.
 On failure check stderr and the revision before retrying. Rename one side on
 a case-sensitive checkout, update its references and rerun against the new commit.
 
+## Check Windows filenames
+
+    node treecase.mjs --windows HEAD
+    node treecase.mjs --windows --staged --base HEAD --path docs
+
+A single name can make a checkout unusable even without a collision. With
+`--windows`, the JSON report adds an `invalidNames` array. Either a collision
+or an invalid name sets exit code 1. Omitting the flag preserves the original
+report format.
+
+    {"conflicts":[],"invalidNames":[{"path":"docs/NUL.txt","type":"blob","reasons":["reserved-device"]}]}
+
+The checks follow [Microsoft's naming conventions](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file).
+They cover reserved device stems (including extensions and superscript port
+numbers), forbidden characters and ASCII controls, and a final dot or space.
+Reason codes are `reserved-device`, `forbidden-character` and
+`trailing-dot-or-space`. An entry can have more than one reason.
+
+A directory with an invalid name is reported once, including when it is
+an ancestor of a selected path. A baseline suppresses unchanged path and
+object-type pairs. A rename or type change is evaluated again. These checks
+do not cover every Windows namespace or filesystem policy.
+
 ## Check one package or file
 
     node treecase.mjs --path packages/web --path docs HEAD
@@ -82,7 +105,7 @@ comparison as their PR gate.
 ## Limits and development
 
 The comparison uses NFC normalization and JavaScript lowercasing. Filesystem
-rules differ. Reserved device names, path length and full Unicode case folding
+rules differ. Path length and full Unicode case folding
 are outside this check. Invalid UTF-8 or an incomplete listing fails the scan.
 
 Treecase streams Git output without a fixed listing size limit. Memory still
