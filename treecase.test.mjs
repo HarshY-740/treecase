@@ -16,13 +16,14 @@ function fixture(t) {
   const file = name => '100644 blob ' + blob + '\t' + name + '\0';
   const tree = (...entries) => git(['mktree', '-z'], entries.join(''));
   const dir = (name, child) => '040000 tree ' + tree(file(child)) + '\t' + name + '\0';
-  function run(rev, expected) {
+  function report(rev, expected) {
     const result = spawnSync(process.execPath, [cli].concat(rev), { cwd, encoding: 'utf8' });
     assert.equal(result.status, expected, result.stderr);
     if (expected === 2) return assert.equal(result.stdout, '');
-    return JSON.parse(result.stdout).conflicts;
+    return JSON.parse(result.stdout);
   }
-  return { file, tree, dir, run, git };
+  const run = (rev, expected) => report(rev, expected)?.conflicts;
+  return { file, tree, dir, run, git, report };
 }
 
 test('same filename under unrelated directories is safe', t => {
@@ -204,4 +205,49 @@ test('bad scopes fail instead of silently passing a typo', t => {
   for (const path of ['', '/', '/valid', 'C:/valid', '..', './valid', 'a//b', 'missing']) {
     run(['--path', 'valid', '--path', path, target], 2);
   }
+});
+
+test('Windows checks are opt-in and recognize device stems and superscripts', t => {
+  const { file, tree, report } = fixture(t);
+  const names = ['AUX', 'COM9.log', 'Lpt¹', 'con.tar.gz', 'nul', 'prn.txt'];
+  const target = tree(...names.map(file), file('COM10'), file('auxiliary'), file('.con'));
+  assert.deepEqual(report(target, 0), { conflicts: [] });
+  assert.deepEqual(report(['--windows', target], 1), {
+    conflicts: [],
+    invalidNames: names.map(path => ({ path, type: 'blob', reasons: ['reserved-device'] }))
+  });
+});
+
+test('Windows findings preserve control characters and combine reasons', t => {
+  const { file, tree, report } = fixture(t);
+  const target = tree(file('a\tb'), file('bad?.'), file('trailing '));
+  assert.deepEqual(report(['--windows', target], 1).invalidNames, [
+    { path: 'a\tb', type: 'blob', reasons: ['forbidden-character'] },
+    { path: 'bad?.', type: 'blob', reasons: ['forbidden-character', 'trailing-dot-or-space'] },
+    { path: 'trailing ', type: 'blob', reasons: ['trailing-dot-or-space'] }
+  ]);
+});
+
+test('a scoped Windows audit reports an invalid parent once', t => {
+  const { dir, file, tree, report } = fixture(t);
+  const target = tree(dir('NUL', 'valid'), file('CON'));
+  assert.deepEqual(report(['--windows', '--path', 'nul/valid', target], 1).invalidNames,
+    [{ path: 'NUL', type: 'tree', reasons: ['reserved-device'] }]);
+});
+
+test('Windows baseline tracks type changes independently of collisions', t => {
+  const { dir, file, tree, report } = fixture(t);
+  const base = tree(file('NUL'), file('AUX'));
+  const target = tree(dir('NUL', 'ok'), file('AUX'), file('aux'));
+  const result = report(['--windows', '--base', base, target], 1);
+  assert.deepEqual(result.invalidNames.map(x => x.path), ['NUL', 'aux']);
+  assert.deepEqual(result.conflicts[0].map(x => x.path), ['AUX', 'aux']);
+  assert.deepEqual(report(['--windows', '--base', target, target], 0),
+    { conflicts: [], invalidNames: [] });
+});
+
+test('Windows mode accepts a clean staged tree', t => {
+  const { git, tree, file, report } = fixture(t);
+  git(['read-tree', tree(file('console.txt'))]);
+  assert.deepEqual(report(['--staged', '--windows'], 0), { conflicts: [], invalidNames: [] });
 });
