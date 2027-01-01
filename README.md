@@ -24,6 +24,22 @@ Exit 0 means no matches, 1 means conflicts, and 2 means the scan failed.
 On failure check stderr and the revision before retrying. Rename one side on
 a case-sensitive checkout, update its references and rerun against the new commit.
 
+## Check staged changes before committing
+
+    node /path/to/treecase.mjs --staged
+    node /path/to/treecase.mjs --staged --base HEAD
+
+The first command scans the complete index, even before your first commit.
+The second reports only collisions introduced relative to HEAD. Use it in
+a pre-commit hook once the branch has a commit. For example, staging a new
+`readme.md` alongside a tracked `README.md` reports both names even if only
+one changed. Unstaged edits and untracked files are ignored.
+
+Git's `write-tree` records the snapshot in the local object database and
+may refresh index metadata. It leaves staged content, files and branch
+references unchanged. Unresolved merges fail with exit 2. Resolve and stage
+the conflicts first. A positional target cannot accompany `--staged`.
+
 ## Adopt Treecase in a repository with existing conflicts
 
     node treecase.mjs --base origin/main HEAD

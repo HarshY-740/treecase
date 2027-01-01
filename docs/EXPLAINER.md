@@ -28,3 +28,12 @@ pair therefore existed before. One unmatched member forms a new pair with
 each other member. This lets us retain only conflicting base paths and avoid
 enumerating a quadratic number of pairs. Comparing object IDs would flag
 ordinary edits, including changes to unrelated children of a directory.
+
+## Staged snapshots
+
+The index lists files, but a collision can involve directories whose children
+have different names. Git write-tree builds the exact hierarchy, respects
+the active index and refuses unmerged entries. Passing its tree ID through
+the revision scanner keeps the JSON, Unicode rules and baseline comparison
+identical. No HEAD is needed for an initial commit. The trade-off is that
+Git needs write access to its object database and may update its index cache.
