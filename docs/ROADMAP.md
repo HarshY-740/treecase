@@ -15,3 +15,7 @@
 ## [0.4 • Compact path index](https://github.com/HarshY-740/treecase/milestone/4)
 - Reduce memory for paths already in normalized form.
 - Check peak RSS on short, long and mixed-case trees and verify group order.
+
+## [0.5 • Staged audits](https://github.com/HarshY-740/treecase/milestone/5)
+- Check the pending snapshot before committing, with an optional baseline.
+- Exercise both index and revision scans on Windows and Linux.

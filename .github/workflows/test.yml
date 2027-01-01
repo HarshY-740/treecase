@@ -9,15 +9,16 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: node --test
       - run: node treecase.mjs HEAD
+      - run: node treecase.mjs --staged
       - name: Compare PR merge tree with its base
         if: github.event_name == 'pull_request'
         env:

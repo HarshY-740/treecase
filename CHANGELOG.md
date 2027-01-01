@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5
+
+- Audit the Git index with --staged, optionally against --base REV.
+- Exercise staged scans in CI and update checkout and setup-node to v7.
+
 ## 0.4
 
 - Reduce path index memory while keeping the CLI and JSON format unchanged.

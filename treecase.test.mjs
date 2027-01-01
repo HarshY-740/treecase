@@ -137,3 +137,34 @@ test('a canonical blob can collide with a later normalized directory', t => {
     { path: 'k', type: 'blob' }, { path: '\u212a', type: 'tree' }
   ]]);
 });
+
+test('staged audit works before the first commit and without a checkout', t => {
+  const { git, dir, file, tree, run } = fixture(t);
+  assert.deepEqual(run('--staged', 0), []);
+  const pending = tree(dir('Notes', 'a'), dir('notes', 'b'), file('x'));
+  git(['read-tree', pending]);
+  const before = git(['ls-files', '--stage', '-z']);
+  assert.deepEqual(run('--staged', 1), run(pending, 1));
+  assert.equal(git(['ls-files', '--stage', '-z']), before);
+  assert.throws(() => git(['rev-parse', '--verify', '--quiet', 'HEAD']));
+});
+
+test('staged comparison excludes old conflicts and honors staged deletions', t => {
+  const { git, file, tree, run } = fixture(t);
+  const base = tree(file('A'), file('a'), file('b'));
+  const target = tree(file('A'), file('a'), file('B'), file('b'));
+  git(['read-tree', target]);
+  assert.deepEqual(run(['--staged', '--base', base], 1), [
+    [{ path: 'B', type: 'blob' }, { path: 'b', type: 'blob' }]
+  ]);
+  git(['read-tree', base]);
+  assert.deepEqual(run(['--base', target, '--staged'], 0), []);
+});
+
+test('unresolved index entries and ambiguous targets produce no JSON', t => {
+  const { git, tree, run } = fixture(t);
+  run(['--staged', tree()], 2);
+  const hash = git(['hash-object', '-w', '--stdin'], 'unmerged');
+  git(['update-index', '--index-info'], '100644 ' + hash + ' 2\tconflict\n');
+  run('--staged', 2);
+});

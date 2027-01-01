@@ -51,14 +51,21 @@ async function compare(base, target) {
 
 try {
   const { values, positionals } = parseArgs({
-    options: { base: { type: 'string', multiple: true } },
+    options: {
+      base: { type: 'string', multiple: true },
+      staged: { type: 'boolean' }
+    },
     allowPositionals: true
   });
-  const [target = 'HEAD'] = positionals;
   const [base] = values.base ?? [];
-  if (positionals.length > 1 || values.base?.length > 1 || base === '' || !target) {
-    throw new Error('Usage: node treecase.mjs [--base revision] [revision]');
+  if (positionals.length > (values.staged ? 0 : 1) || values.base?.length > 1 ||
+      base === '' || positionals[0] === '') {
+    throw new Error('Usage: node treecase.mjs [--base revision] [--staged | revision]');
   }
+  // Let Git build the exact pending tree, including implicit directories.
+  const target = values.staged
+    ? execFileSync('git', ['write-tree'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+    : positionals[0] ?? 'HEAD';
   const conflicts = base === undefined ? await audit(target) : await compare(base, target);
   console.log(JSON.stringify({ conflicts }, null, 2));
   process.exitCode = conflicts.length ? 1 : 0;
