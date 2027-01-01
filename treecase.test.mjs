@@ -168,3 +168,40 @@ test('unresolved index entries and ambiguous targets produce no JSON', t => {
   git(['update-index', '--index-info'], '100644 ' + hash + ' 2\tconflict\n');
   run('--staged', 2);
 });
+
+test('a scoped file retains parent collisions but excludes unrelated siblings', t => {
+  const { dir, file, tree, run } = fixture(t);
+  const target = tree(dir('Lib', 'one'), dir('lib', 'two'), file('LIBS'), file('libs'));
+  assert.deepEqual(run(['--path', 'lib/ONE', target], 1), [[
+    { path: 'Lib', type: 'tree' }, { path: 'lib', type: 'tree' }
+  ]]);
+});
+
+test('matching respects component boundaries, Unicode and duplicate selections', t => {
+  const { file, tree, run } = fixture(t);
+  const target = tree(file('é'), file('e\u0301'), file('Docs'), file('docs'), file('doc'));
+  assert.deepEqual(run(['--path', 'doc', target], 0), []);
+  const selected = run(['--path', 'É', '--path', 'doc', '--path', 'é', target], 1);
+  assert.deepEqual(selected, [[
+    { path: 'e\u0301', type: 'blob' }, { path: 'é', type: 'blob' }
+  ]]);
+});
+
+test('scoped staged comparisons allow new directories and exclude old aliases', t => {
+  const { git, dir, file, tree, run } = fixture(t);
+  const base = tree(file('X'), file('x'));
+  const target = tree(file('X'), file('x'), dir('Src', 'A'), dir('src', 'a'));
+  git(['read-tree', target]);
+  const args = ['--staged', '--path', 'src/', '--path', 'X', '--base'];
+  assert.deepEqual(run([...args, base], 1), run(['--path', 'src', target], 1));
+  assert.equal(run(['--path', 'src', target], 1).length, 2);
+  assert.deepEqual(run([...args, target], 0), []);
+});
+
+test('bad scopes fail instead of silently passing a typo', t => {
+  const { tree, file, run } = fixture(t);
+  const target = tree(file('valid'));
+  for (const path of ['', '/', '/valid', 'C:/valid', '..', './valid', 'a//b', 'missing']) {
+    run(['--path', 'valid', '--path', path, target], 2);
+  }
+});

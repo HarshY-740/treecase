@@ -1,5 +1,12 @@
 # Design and interview questions
 
+**Why filter after reading Git paths?** A literal Git path filter for
+packages/web could hide Packages/Web. Instead the scanner checks normalized
+component boundaries before indexing entries. A set of parent keys keeps
+ancestors visible without pulling in their other children. Checking each
+selected key against the target prevents a misspelled scope from yielding
+a misleading clean report. The baseline can predate a selected directory.
+
 **Why resolve the tree first?** Git verifies a single revision with option
 parsing disabled. The resulting immutable tree ID keeps the scan consistent
 if the branch advances. Arguments go directly to Git without a shell.

@@ -1,5 +1,9 @@
 # Treecase roadmap
 
+## [0.6 • Scoped audits](https://github.com/HarshY-740/treecase/milestone/6)
+- Select one or more files or directories across revisions and staged snapshots.
+- Preserve conflicts in ancestor names and reject missing selections.
+
 ## 0.1 • Revision audit
 - Detect file aliases, directory aliases and file versus directory conflicts.
 - Verify against Git objects on Windows and Linux, including invalid revisions.
