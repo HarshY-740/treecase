@@ -114,3 +114,26 @@ Keep records.mjs beside treecase.mjs when copying the CLI.
 
 Run `node --test` from this project. See [design notes](docs/EXPLAINER.md)
 and the [roadmap](docs/ROADMAP.md). MIT licensed.
+
+## Terminal reports
+
+Use plain text for local review. JSON remains the default for scripts.
+
+    node treecase.mjs --format text --staged --windows
+    node treecase.mjs --format text --base origin/main --path docs
+
+Example output
+
+    Collision 1
+      blob  "README.md"
+      blob  "readme.md"
+    Invalid Windows names
+      "docs/NUL.txt" — reserved device name
+
+    2 findings.
+
+Each collision group counts once, as does each invalid Windows name,
+even if a path appears in both sections. Quoted paths escape controls.
+A clean baseline comparison prints "No new findings." Existing problems
+may still be present. Use --format json for explicit machine output.
+Both formats share the same exit codes.

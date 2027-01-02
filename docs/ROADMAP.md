@@ -27,3 +27,6 @@
 ## [0.7 • Windows name checks](https://github.com/HarshY-740/treecase/milestone/7)
 - Report incompatible components separately from collisions.
 - Preserve existing JSON by default and test staged, baseline and scoped scans.
+
+## [0.8 • Terminal reports](https://github.com/HarshY-740/treecase/milestone/8)
+- Present collision groups and Windows findings without changing JSON defaults.

@@ -52,3 +52,10 @@ component avoids repeating a parent warning for every child. A device
 stem is tested independently of any extension. Baseline comparisons keep
 name findings separate from alias groups because an existing invalid
 name can become part of a new collision without changing its spelling.
+
+## Terminal output
+
+Both formats consume one audit result. That keeps the exit code independent
+of presentation. JSON quoting handles newlines and escape bytes. Additional
+escaping of C1 controls, direction overrides and line separators helps keep
+filenames from changing how neighboring terminal output is displayed.
