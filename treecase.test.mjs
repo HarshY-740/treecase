@@ -271,3 +271,34 @@ test('text escapes terminal controls and distinguishes clean baselines', t => {
   run(['--format=html', root], 2);
   run(['--format=text', '--format=json', root], 2);
 });
+
+test('exclusions remove normalized aliases and descendants but keep adjacent names', t => {
+  const { tree, dir, file, report } = fixture(t);
+  const target = tree(dir('Build', 'NUL'), dir('build', 'nul'), file('AUX'), dir('builder', 'CON'));
+  assert.deepEqual(report(['--windows', '--exclude', 'BUILD/', '--exclude', 'aux', target], 1), {
+    conflicts: [],
+    invalidNames: [{ path: 'builder/CON', type: 'blob', reasons: ['reserved-device'] }]
+  });
+});
+
+test('staged exclusions compose with positive scopes and a baseline', t => {
+  const { tree, dir, git, output } = fixture(t);
+  const old = [dir('src', 'a'), dir('Src', 'b')];
+  const base = tree(...old);
+  git(['read-tree', tree(...old, dir('SRC', 'c'), dir('other', 'x'), dir('Other', 'y'))]);
+  const args = ['--format', 'text', '--base', base, '--staged', '--path', 'src'];
+  assert.match(output([...args, '--exclude', 'src/a'], 1), /"SRC"/);
+  assert.match(output(['--staged', '--base', base, '--exclude', 'src', '--exclude', 'other',
+    '--format', 'text'], 0), /No new findings/);
+});
+
+test('exclusions reject ambiguous scopes and invalid roots but tolerate absent paths', t => {
+  const { tree, file, run } = fixture(t);
+  const target = tree(file('x'));
+  for (const bad of ['', '../x', '/src', 'a//b', 'C:/tmp']) {
+    run(['--exclude', bad, target], 2);
+  }
+  run(['--exclude', 'X', '--path', 'x', target], 2);
+  run(['--exclude', 'src', '--path', 'Src/lib', target], 2);
+  assert.deepEqual(run(['--exclude', 'missing', target], 0), []);
+});

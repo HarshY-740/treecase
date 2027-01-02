@@ -137,3 +137,16 @@ even if a path appears in both sections. Quoted paths escape controls.
 A clean baseline comparison prints "No new findings." Existing problems
 may still be present. Use --format json for explicit machine output.
 Both formats share the same exit codes.
+
+## Exclude generated or vendored paths
+
+    node treecase.mjs --exclude vendor --exclude docs/build --windows
+    node treecase.mjs --path src --exclude src/generated --staged --base HEAD
+
+Each exclusion skips the named file or directory and everything below it
+in both snapshots. Use repository-relative paths with forward slashes.
+Matching uses the same case and Unicode normalization as collision detection.
+Excluding `out` also hides `OUT` and their mutual collision, while `output`
+and the ancestors of excluded paths remain eligible. There are no globs.
+Missing exclusions are harmless. Selecting an excluded path with `--path`
+is an error. A clean report covers only the remaining scope.

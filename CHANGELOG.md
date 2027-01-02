@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9
+
+- Exclude files and subtrees with repeatable --exclude across both snapshots.
+
 ## 0.8
 
 - Add --format text for terminal review and --format json for explicit JSON.
