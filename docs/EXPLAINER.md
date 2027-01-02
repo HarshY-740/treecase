@@ -59,3 +59,11 @@ Both formats consume one audit result. That keeps the exit code independent
 of presentation. JSON quoting handles newlines and escape bytes. Additional
 escaping of C1 controls, direction overrides and line separators helps keep
 filenames from changing how neighboring terminal output is displayed.
+
+### Why filter inside Treecase?
+
+Git pathspecs can select a single spelling and hide its aliases. We walk
+the normalized parent components of each entry before indexing it. This
+costs up to one set lookup per component for exclusions. Git still streams
+the complete tree. Applying identical filters before comparison keeps old
+findings in scope from being mistaken for new ones.

@@ -7,15 +7,31 @@ function normalize(path) {
   return path.normalize('NFC').toLowerCase().normalize('NFC');
 }
 
-function pathScope(paths) {
-  if (!paths) return;
+function scopeKey(path, flag) {
+  const key = normalize(path.replace(/\/$/, ''));
+  if (/^[a-z]:\//.test(key) || key.split('/').some(p => !p || p === '.' || p === '..')) {
+    throw new Error('Expected a repository-relative --' + flag + ', got ' + path);
+  }
+  return key;
+}
+
+function under(key, roots) {
+  while (!roots.has(key)) {
+    const slash = key.lastIndexOf('/');
+    if (slash < 0) return false;
+    key = key.slice(0, slash);
+  }
+  return true;
+}
+
+function pathScope(paths = [], exclusions = []) {
+  if (!paths.length && !exclusions.length) return;
+  const excluded = new Set(exclusions.map(path => scopeKey(path, 'exclude')));
   const roots = new Set();
   const parents = new Set();
   for (const path of paths) {
-    const key = normalize(path.replace(/\/$/, ''));
-    if (/^[a-z]:\//.test(key) || key.split('/').some(p => !p || p === '.' || p === '..')) {
-      throw new Error('Expected a repository-relative --path, got ' + path);
-    }
+    const key = scopeKey(path, 'path');
+    if (under(key, excluded)) throw new Error('Excluded --path: ' + path);
     roots.add(key);
     for (let parent = key; parent.includes('/');) {
       parent = parent.slice(0, parent.lastIndexOf('/'));
@@ -25,13 +41,8 @@ function pathScope(paths) {
   return {
     roots,
     includes(key) {
-      if (parents.has(key)) return true;
-      while (!roots.has(key)) {
-        const slash = key.lastIndexOf('/');
-        if (slash < 0) return false;
-        key = key.slice(0, slash);
-      }
-      return true;
+      if (excluded.size && under(key, excluded)) return false;
+      return !roots.size || parents.has(key) || under(key, roots);
     }
   };
 }
@@ -142,6 +153,7 @@ try {
     options: {
       base: { type: 'string', multiple: true },
       path: { type: 'string', multiple: true },
+      exclude: { type: 'string', multiple: true },
       windows: { type: 'boolean' },
       format: { type: 'string', multiple: true },
       staged: { type: 'boolean' }
@@ -155,9 +167,9 @@ try {
   }
   if (positionals.length > (values.staged ? 0 : 1) || values.base?.length > 1 ||
       base === '' || positionals[0] === '') {
-    throw new Error('Usage: node treecase.mjs [--format json|text] [--windows] [--path name]... [--base revision] [--staged | revision]');
+    throw new Error('Usage: node treecase.mjs [--format json|text] [--windows] [--path name]... [--exclude name]... [--base revision] [--staged | revision]');
   }
-  const options = { scope: pathScope(values.path), windows: values.windows };
+  const options = { scope: pathScope(values.path, values.exclude), windows: values.windows };
   // Let Git build the exact pending tree, including implicit directories.
   const target = values.staged
     ? execFileSync('git', ['write-tree'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()

@@ -30,3 +30,6 @@
 
 ## [0.8 • Terminal reports](https://github.com/HarshY-740/treecase/milestone/8)
 - Present collision groups and Windows findings without changing JSON defaults.
+
+## [0.9 • Subtree exclusions](https://github.com/HarshY-740/treecase/milestone/9)
+- Skip named files and subtrees across staged and revision audits.
