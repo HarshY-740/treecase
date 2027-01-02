@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8
+
+- Add --format text for terminal review and --format json for explicit JSON.
+
 ## 0.7
 
 - Add optional --windows checks for device names, forbidden characters and trailing dots or spaces.

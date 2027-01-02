@@ -111,20 +111,51 @@ async function compare(base, target, options) {
   return result;
 }
 
+function quote(value) {
+  return JSON.stringify(value).replace(/[\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g,
+    c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+}
+
+function textReport({ conflicts, invalidNames = [] }, baseline) {
+  const reasons = {
+    'reserved-device': 'reserved device name',
+    'forbidden-character': 'forbidden character',
+    'trailing-dot-or-space': 'trailing dot or space'
+  };
+  const lines = [];
+  for (const [index, group] of conflicts.entries()) {
+    lines.push('Collision ' + (index + 1));
+    for (const { type, path } of group) lines.push('  ' + type + '  ' + quote(path));
+  }
+  if (invalidNames.length) lines.push('Invalid Windows names');
+  for (const entry of invalidNames) {
+    lines.push('  ' + quote(entry.path) + ' — ' + entry.reasons.map(r => reasons[r]).join(', '));
+  }
+  if (!lines.length) return baseline ? 'No new findings.' : 'No findings.';
+  const count = conflicts.length + invalidNames.length;
+  lines.push('', count + (baseline ? ' new' : '') + (count === 1 ? ' finding.' : ' findings.'));
+  return lines.join('\n');
+}
+
 try {
   const { values, positionals } = parseArgs({
     options: {
       base: { type: 'string', multiple: true },
       path: { type: 'string', multiple: true },
       windows: { type: 'boolean' },
+      format: { type: 'string', multiple: true },
       staged: { type: 'boolean' }
     },
     allowPositionals: true
   });
   const [base] = values.base ?? [];
+  const [format = 'json'] = values.format ?? [];
+  if (values.format?.length > 1 || !['json', 'text'].includes(format)) {
+    throw new Error('Specify --format json or --format text once');
+  }
   if (positionals.length > (values.staged ? 0 : 1) || values.base?.length > 1 ||
       base === '' || positionals[0] === '') {
-    throw new Error('Usage: node treecase.mjs [--windows] [--path name]... [--base revision] [--staged | revision]');
+    throw new Error('Usage: node treecase.mjs [--format json|text] [--windows] [--path name]... [--base revision] [--staged | revision]');
   }
   const options = { scope: pathScope(values.path), windows: values.windows };
   // Let Git build the exact pending tree, including implicit directories.
@@ -134,9 +165,9 @@ try {
   const result = base === undefined
     ? await audit(target, options)
     : await compare(base, target, options);
-  console.log(JSON.stringify(result, null, 2));
+  console.log(format === 'text' ? textReport(result, base !== undefined) : JSON.stringify(result, null, 2));
   process.exitCode = result.conflicts.length || result.invalidNames?.length ? 1 : 0;
 } catch (error) {
-  console.error('treecase:', JSON.stringify(error.message));
+  console.error('treecase:', quote(error.message));
   process.exitCode = 2;
 }

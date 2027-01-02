@@ -16,14 +16,15 @@ function fixture(t) {
   const file = name => '100644 blob ' + blob + '\t' + name + '\0';
   const tree = (...entries) => git(['mktree', '-z'], entries.join(''));
   const dir = (name, child) => '040000 tree ' + tree(file(child)) + '\t' + name + '\0';
-  function report(rev, expected) {
+  function output(rev, expected) {
     const result = spawnSync(process.execPath, [cli].concat(rev), { cwd, encoding: 'utf8' });
     assert.equal(result.status, expected, result.stderr);
     if (expected === 2) return assert.equal(result.stdout, '');
-    return JSON.parse(result.stdout);
+    return result.stdout;
   }
+  const report = (rev, expected) => JSON.parse(output(rev, expected) ?? 'null');
   const run = (rev, expected) => report(rev, expected)?.conflicts;
-  return { file, tree, dir, run, git, report };
+  return { file, tree, dir, run, git, report, output };
 }
 
 test('same filename under unrelated directories is safe', t => {
@@ -250,4 +251,23 @@ test('Windows mode accepts a clean staged tree', t => {
   const { git, tree, file, report } = fixture(t);
   git(['read-tree', tree(file('console.txt'))]);
   assert.deepEqual(report(['--staged', '--windows'], 0), { conflicts: [], invalidNames: [] });
+});
+
+test('terminal reports group collisions and explain Windows findings', t => {
+  const { output, tree, file } = fixture(t);
+  const root = tree(file('A'), file('a'), file('bad?.'));
+  assert.equal(output(['--format=text', '--windows', root], 1),
+    'Collision 1\n  blob  "A"\n  blob  "a"\nInvalid Windows names\n' +
+    '  "bad?." — forbidden character, trailing dot or space\n\n2 findings.\n');
+  assert.equal(output(['--format=json', root], 1), output(root, 1));
+});
+
+test('text escapes terminal controls and distinguishes clean baselines', t => {
+  const { output, tree, file, run } = fixture(t);
+  const root = tree(file('A\n\x1b\u202e'), file('a\n\x1b\u202e'));
+  assert.match(output(['--format=text', root], 1), /A\\n\\u001b\\u202e/);
+  assert.equal(output(['--format=text', '--base', root, root], 0), 'No new findings.\n');
+  assert.equal(output(['--format=text', '--staged'], 0), 'No findings.\n');
+  run(['--format=html', root], 2);
+  run(['--format=text', '--format=json', root], 2);
 });
